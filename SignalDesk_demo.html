@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10213a">
+<title>SignalDesk — Feedback Triage</title>
+<style>
+:root{--navy:#10213a;--blue:#2563eb;--ink:#17243b;--muted:#64748b;--line:#e5eaf2;--bg:#f4f7fb;--white:#fff;--green:#15803d;--red:#b91c1c;--amber:#a16207}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+header{background:var(--navy);color:white;padding:20px max(18px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:800;letter-spacing:.2px}.brand span{color:#7dd3fc}.sub{color:#cbd5e1;font-size:12px}
+main{max-width:1120px;margin:24px auto;padding:0 16px}.top{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:25px;margin:0 0 4px}.muted{color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}
+button,.filebtn{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;background:var(--blue);color:white;font-size:13px}
+button.secondary,.filebtn{background:white;color:var(--ink);border:1px solid var(--line)}button.danger{background:#fff1f2;color:#be123c;border:1px solid #fecdd3}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #10213a08}
+.k{font-size:12px;color:var(--muted);font-weight:650}.num{font-size:27px;font-weight:800;margin-top:5px}.small{font-size:12px;color:var(--muted)}
+.layout{display:grid;grid-template-columns: minmax(0,1.45fr) minmax(280px,.8fr);gap:14px}
+.panel h2{font-size:16px;margin:0 0 12px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,textarea{font:inherit;border:1px solid #d8e0eb;border-radius:9px;padding:10px;background:white;color:var(--ink);width:100%;min-width:0}
+.toolbar input{flex:1;min-width:130px}.toolbar select{width:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.pill{display:inline-block;border-radius:30px;padding:3px 8px;font-size:11px;font-weight:750;white-space:nowrap}.high{background:#fee2e2;color:#991b1b}.medium{background:#fef3c7;color:#92400e}.low{background:#dcfce7;color:#166534}.positive{background:#dcfce7;color:#166534}.negative{background:#fee2e2;color:#991b1b}.neutral{background:#e2e8f0;color:#334155}
+.rowtitle{font-weight:700}.empty{padding:26px;text-align:center;color:var(--muted)}
+.formgrid{display:grid;gap:9px}.formgrid label{font-size:12px;font-weight:700;color:#475569}.formgrid textarea{min-height:95px;resize:vertical}
+.insight{padding:10px 11px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;margin:8px 0;font-size:13px}
+.bar{height:8px;background:#e8edf5;border-radius:9px;overflow:hidden;margin:5px 0 12px}.bar i{display:block;height:100%;background:#3b82f6}
+footer{max-width:1120px;margin:18px auto 35px;padding:0 16px;color:var(--muted);font-size:11px}
+.notice{background:#eff6ff;border:1px solid #bfdbfe;padding:11px 13px;border-radius:10px;color:#1e40af;font-size:12px;margin:12px 0}
+.hidden{display:none!important}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}h1{font-size:22px}header{padding:16px}.hide-mobile{display:none}}
+@media print{header,.actions,.toolbar,.formpanel,footer{display:none!important}body{background:white}.layout{display:block}.panel,.card{box-shadow:none;break-inside:avoid}main{max-width:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">◈ Signal<span>Desk</span></div><div class="sub">Customer feedback triage workspace</div></div>
+  <div class="sub">DEMO BUILD · v1.0</div>
+</header>
+<main>
+  <section class="top">
+    <div><h1>Feedback overview</h1><div class="muted">Turn incoming customer comments into an actionable queue.</div></div>
+    <div class="actions">
+      <button class="secondary" id="exportBtn">Export CSV</button>
+      <button class="secondary" id="reportBtn">Print report</button>
+      <button id="sampleBtn">Reload demo data</button>
+    </div>
+  </section>
+  <div class="notice"><b>Demo note:</b> This version analyzes text using transparent keyword rules. Data stays in this browser on this device; no cloud sync or AI claims.</div>
+  <section class="cards">
+    <div class="card"><div class="k">TOTAL FEEDBACK</div><div class="num" id="total">0</div><div class="small">All recorded comments</div></div>
+    <div class="card"><div class="k">NEEDS ATTENTION</div><div class="num" id="urgent">0</div><div class="small">High-priority items</div></div>
+    <div class="card"><div class="k">NEGATIVE SIGNALS</div><div class="num" id="negative">0</div><div class="small">Comments flagged negative</div></div>
+    <div class="card"><div class="k">POSITIVE SIGNALS</div><div class="num" id="positive">0</div><div class="small">Positive comments</div></div>
+  </section>
+  <section class="layout">
+    <div class="panel">
+      <h2>Feedback queue</h2>
+      <div class="toolbar">
+        <input id="search" placeholder="Search feedback or customer…" aria-label="Search feedback">
+        <select id="priorityFilter" aria-label="Filter priority"><option value="all">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select>
+        <select id="sentimentFilter" aria-label="Filter sentiment"><option value="all">All sentiment</option><option>Negative</option><option>Neutral</option><option>Positive</option></select>
+      </div>
+      <div style="overflow-x:auto">
+      <table><thead><tr><th>Feedback</th><th>Signal</th><th>Priority</th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+      <div class="small" id="shown"></div>
+    </div>
+    <aside>
+      <div class="panel formpanel">
+        <h2>Add customer feedback</h2>
+        <form id="feedbackForm" class="formgrid">
+          <label>Customer / source<input id="customer" maxlength="50" placeholder="e.g. Website visitor" required></label>
+          <label>Feedback text<textarea id="message" maxlength="600" placeholder="Paste a customer comment here…" required></textarea></label>
+          <button type="submit">Analyze and add</button>
+        </form>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <h2>What customers are saying</h2>
+        <div class="small">Sentiment mix</div>
+        <div id="mix"></div>
+        <h2 style="margin-top:18px">Repeated themes</h2>
+        <div id="themes"></div>
+        <div class="small">Themes are simple keyword matches, not an AI model.</div>
+      </div>
+    </aside>
+  </section>
+</main>
+<footer>SignalDesk is an independent prototype and is not affiliated with Google or any other company. Demo records are fictional. Review findings before making business decisions.</footer>
+<script>
+const seed=[
+ {customer:"Mobile app user",message:"The app crashes when I try to upload a receipt. This is blocking my work.",date:"2026-12-25"},
+ {customer:"Trial customer",message:"Checkout is confusing and payment failed twice. Please fix this urgently.",date:"2026-12-25"},
+ {customer:"Long-time customer",message:"Love the new dashboard. It is much easier to understand.",date:"2026-12-24"},
+ {customer:"Website visitor",message:"The help page does not load and support has not replied.",date:"2026-12-24"},
+ {customer:"Business account",message:"Could you add CSV export? It would save our team a lot of time.",date:"2026-12-23"},
+ {customer:"New user",message:"Setup was simple and the product works well. Thank you!",date:"2026-12-22"}
+];
+const positiveWords=["love","great","good","easy","easier","excellent","thank","helpful","works well","simple","happy","fast"];
+const negativeWords=["crash","crashes","fail","failed","error","broken","does not","not working","confusing","slow","problem","blocking","urgent","never","issue","cannot"];
+const urgentWords=["crash","crashes","payment","security","blocked","blocking","urgent","data loss","cannot login","can't login"];
+const themesMap={Performance:["slow","crash","crashes","loading"],Payments:["payment","checkout","billing","refund"],Support:["support","help","reply","help page"],Usability:["confusing","difficult","setup","dashboard"],Features:["export","feature","add","integration"]};
+let items=[];
+const $=id=>document.getElementById(id);
+function classify(message){
+ const s=message.toLowerCase();
+ const pos=positiveWords.filter(w=>s.includes(w)).length,neg=negativeWords.filter(w=>s.includes(w)).length;
+ const sentiment=pos>neg?"Positive":neg>pos?"Negative":"Neutral";
+ const urgent=urgentWords.some(w=>s.includes(w));
+ const priority=urgent?"High":(sentiment==="Negative"||s.includes("please add")||s.includes("could you add"))?"Medium":"Low";
+ return {sentiment,priority};
+}
+function analyze(){
+ const all=items.map(x=>({...x,...classify(x.message)}));
+ $("total").textContent=all.length;
+ $("urgent").textContent=all.filter(x=>x.priority==="High").length;
+ $("negative").textContent=all.filter(x=>x.sentiment==="Negative").length;
+ $("positive").textContent=all.filter(x=>x.sentiment==="Positive").length;
+ const counts={Positive:0,Neutral:0,Negative:0};all.forEach(x=>counts[x.sentiment]++);
+ $("mix").innerHTML=Object.entries(counts).map(([k,v])=>`<div class="small">${k} · ${v}</div><div class="bar"><i style="width:${all.length?v/all.length*100:0}%"></i></div>`).join("");
+ const themes=Object.entries(themesMap).map(([name,words])=>({name,count:all.filter(x=>words.some(w=>x.message.toLowerCase().includes(w))).length})).filter(x=>x.count).sort((a,b)=>b.count-a.count);
+ $("themes").innerHTML=themes.length?themes.slice(0,4).map(x=>`<div class="insight"><b>${x.name}</b><span style="float:right">${x.count} mention(s)</span></div>`).join(""):'<div class="small">No repeated themes yet.</div>';
+ render();
+}
+function render(){
+ const q=$("search").value.toLowerCase(),p=$("priorityFilter").value,s=$("sentimentFilter").value;
+ const filtered=items.map(x=>({...x,...classify(x.message)})).filter(x=>(!q||(x.customer+" "+x.message).toLowerCase().includes(q))&&(p==="all"||x.priority===p)&&(s==="all"||x.sentiment===s)).reverse();
+ $("rows").innerHTML=filtered.length?filtered.map(x=>`<tr><td><div class="rowtitle">${escapeHtml(x.customer)}</div><div>${escapeHtml(x.message)}</div><div class="small">${escapeHtml(x.date)}</div></td><td><span class="pill ${x.sentiment.toLowerCase()}">${x.sentiment}</span></td><td><span class="pill ${x.priority.toLowerCase()}">${x.priority}</span></td></tr>`).join(""):'<tr><td colspan="3" class="empty">No matching feedback. Add a comment or change filters.</td></tr>';
+ $("shown").textContent=`Showing ${filtered.length} of ${items.length} comments`;
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function save(){try{localStorage.setItem("signaldesk_items",JSON.stringify(items));}catch(e){}}
+function load(){
+ try{const saved=localStorage.getItem("signaldesk_items");items=saved?JSON.parse(saved):seed.slice();}
+ catch(e){items=seed.slice();}
+ analyze();
+}
+$("feedbackForm").addEventListener("submit",e=>{
+ e.preventDefault();const customer=$("customer").value.trim(),message=$("message").value.trim();if(!customer||!message)return;
+ items.push({customer,message,date:new Date().toISOString().slice(0,10)});
+ save();$("feedbackForm").reset();analyze();
+});
+["search","priorityFilter","sentimentFilter"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
+$("exportBtn").addEventListener("click",()=>{
+ const header=["Customer","Feedback","Sentiment","Priority","Date"];
+ const data=items.map(x=>{const c=classify(x.message);return [x.customer,x.message,c.sentiment,c.priority,x.date];});
+ const csv=[header,...data].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="signaldesk-feedback.csv";a.click();URL.revokeObjectURL(url);
+});
+$("reportBtn").addEventListener("click",()=>window.print());
+$("sampleBtn").addEventListener("click",()=>{if(confirm("Replace current feedback with fictional demo records?")){items=seed.slice();save();analyze();}});
+load();
+</script>
+</body>
+</html>
