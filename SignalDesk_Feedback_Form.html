@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SignalDesk | Customer Feedback</title>
+<style>
+:root{--bg:#0b1220;--panel:#111c30;--line:#263650;--text:#edf4ff;--muted:#9eb0c9;--blue:#38bdf8;--gold:#facc15;--green:#34d399}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1220,#14243b);font-family:Arial,sans-serif;color:var(--text);min-height:100vh;padding:22px 14px}
+.wrap{max-width:620px;margin:0 auto}.brand{font-size:13px;letter-spacing:2px;color:var(--blue);font-weight:700}.card{margin-top:16px;background:rgba(17,28,48,.96);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 55px #0005}h1{font-size:27px;margin:8px 0}p{color:var(--muted);line-height:1.55}.field{margin-top:20px}label{display:block;font-weight:700;margin-bottom:9px}.stars{display:flex;gap:9px}.star{border:1px solid var(--line);background:#0b1527;color:#64748b;border-radius:12px;font-size:29px;width:48px;height:48px;cursor:pointer}.star.active{color:var(--gold);border-color:var(--gold);background:#332b12}input,textarea{width:100%;border:1px solid var(--line);background:#0b1527;color:var(--text);padding:14px;border-radius:11px;font-size:16px;outline:none}input:focus,textarea:focus{border-color:var(--blue)}textarea{min-height:120px;resize:vertical}small{color:var(--muted)}button.submit{width:100%;margin-top:23px;background:var(--blue);color:#062033;border:0;border-radius:12px;padding:15px;font-size:16px;font-weight:800;cursor:pointer}.msg{display:none;margin-top:15px;padding:13px;border-radius:10px;background:#103528;color:#a7f3d0;line-height:1.5}.foot{text-align:center;font-size:12px;color:var(--muted);margin:18px 0}.demo{font-size:12px;color:#fcd34d;margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">SIGNALDESK</div>
+  <div class="card">
+    <h1>Customer Feedback</h1>
+    <p>आपकी राय हमारे लिए महत्वपूर्ण है। कृपया अपना अनुभव साझा करें।</p>
+    <form id="feedbackForm">
+      <div class="field">
+        <label>1. आपकी Rating *</label>
+        <div class="stars" role="group" aria-label="Rating">
+          <button class="star" type="button" data-rating="1" aria-label="1 star">★</button>
+          <button class="star" type="button" data-rating="2" aria-label="2 stars">★</button>
+          <button class="star" type="button" data-rating="3" aria-label="3 stars">★</button>
+          <button class="star" type="button" data-rating="4" aria-label="4 stars">★</button>
+          <button class="star" type="button" data-rating="5" aria-label="5 stars">★</button>
+        </div>
+        <small id="ratingHint">रेटिंग चुनें (1 से 5)</small>
+      </div>
+      <div class="field">
+        <label for="feedback">2. Feedback / शिकायत या सुझाव *</label>
+        <textarea id="feedback" maxlength="1000" required placeholder="अपना अनुभव यहाँ लिखें..."></textarea>
+      </div>
+      <div class="field">
+        <label for="date">3. Date *</label>
+        <input id="date" type="date" required>
+      </div>
+      <div class="field">
+        <label for="email">4. Email (वैकल्पिक)</label>
+        <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+      </div>
+      <button class="submit" type="submit">Submit Feedback</button>
+      <div class="msg" id="success" role="status">धन्यवाद! आपका डेमो फीडबैक इस ब्राउज़र में सेव हो गया।</div>
+    </form>
+    <div class="demo">DEMO VERSION · डेटा केवल इसी ब्राउज़र में सेव होता है</div>
+  </div>
+  <div class="foot">SignalDesk · Customer Feedback Demo</div>
+</div>
+<script>
+let selectedRating=0;
+const starButtons=[...document.querySelectorAll('.star')];
+const hint=document.getElementById('ratingHint');
+starButtons.forEach(btn=>btn.addEventListener('click',()=>{
+ selectedRating=Number(btn.dataset.rating);
+ starButtons.forEach(s=>s.classList.toggle('active',Number(s.dataset.rating)<=selectedRating));
+ hint.textContent=selectedRating+' / 5 चुना गया';
+}));
+const dateInput=document.getElementById('date');
+const today=new Date();
+const localDate=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+dateInput.value=localDate;
+dateInput.max=localDate;
+document.getElementById('feedbackForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ if(!selectedRating){hint.textContent='कृपया Rating चुनें';return;}
+ const entry={rating:selectedRating,feedback:document.getElementById('feedback').value.trim(),date:dateInput.value,email:document.getElementById('email').value.trim(),createdAt:new Date().toISOString()};
+ if(!entry.feedback){document.getElementById('feedback').focus();return;}
+ const key='signaldesk_feedback_demo';
+ const existing=JSON.parse(localStorage.getItem(key)||'[]');
+ existing.push(entry);
+ localStorage.setItem(key,JSON.stringify(existing));
+ document.getElementById('success').style.display='block';
+ e.target.reset();selectedRating=0;starButtons.forEach(s=>s.classList.remove('active'));hint.textContent='रेटिंग चुनें (1 से 5)';dateInput.value=localDate;
+});
+</script>
+</body>
+</html>
