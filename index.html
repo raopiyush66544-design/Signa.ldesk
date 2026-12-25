@@ -1,0 +1,293 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SignalDesk | Complete</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf4ff;font-family:Arial,sans-serif;padding:16px}
+header,.panel,.card{background:#111c30;border:1px solid #263650;border-radius:14px;padding:16px;margin-bottom:14px}
+h1,h2{margin:8px 0;color:#38bdf8}
+p{color:#aabbd0}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+button,.btn{border:0;border-radius:9px;padding:11px 14px;background:#38bdf8;color:#062033;font-weight:bold;cursor:pointer}
+button.secondary{background:#263650;color:white}
+input,textarea,select{width:100%;padding:12px;margin:7px 0;background:#0b1527;color:white;border:1px solid #34445e;border-radius:9px}
+textarea{min-height:90px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.metric{background:#17263d;padding:15px;border-radius:12px}
+.metric strong{display:block;font-size:25px;margin-top:8px}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{padding:10px;border-bottom:1px solid #34445e;text-align:left}
+.tablewrap{overflow-x:auto}
+.tag{padding:5px 8px;border-radius:15px;background:#263650;font-size:12px}
+.high{background:#6b2635}.medium{background:#66501c}.low{background:#14533c}
+.page{display:none}.page.active{display:block}
+.small{font-size:12px;color:#9eb0c9}
+</style>
+</head>
+<body>
+
+<header>
+ <h1>SIGNALDESK</h1>
+ <p>Customer Feedback & Company Management</p>
+ <nav>
+  <button onclick="showPage('feedback')">Customer Form</button>
+  <button onclick="showPage('dashboard')">Admin Dashboard</button>
+  <button onclick="showPage('company')">Company Profile</button>
+ </nav>
+</header>
+
+<section id="feedback" class="page">
+ <div class="panel">
+  <h2>Customer Feedback Form</h2>
+  <form id="feedbackForm">
+   <label>Your Name</label>
+   <input id="name" placeholder="Enter your name" required>
+   <label>Email</label>
+   <input id="email" type="email" placeholder="Enter email">
+   <label>Rating</label>
+   <select id="rating" required>
+    <option value="">Select Rating</option>
+    <option value="5">5 - Excellent</option>
+    <option value="4">4 - Good</option>
+    <option value="3">3 - Average</option>
+    <option value="2">2 - Poor</option>
+    <option value="1">1 - Very Poor</option>
+   </select>
+   <label>Your Feedback</label>
+   <textarea id="message" placeholder="Write your feedback..." required></textarea>
+   <button type="submit">Submit Feedback</button>
+  </form>
+  <p id="success"></p>
+ </div>
+</section>
+
+<section id="dashboard" class="page active">
+ <h2>Admin Dashboard</h2>
+ <div class="grid">
+  <div class="metric">Total Feedback<strong id="total">0</strong></div>
+  <div class="metric">Average Rating<strong id="average">0</strong></div>
+  <div class="metric">High Priority<strong id="high">0</strong></div>
+  <div class="metric">Open Feedback<strong id="open">0</strong></div>
+  <div class="metric">Positive<strong id="positive">0</strong></div>
+  <div class="metric">Neutral<strong id="neutral">0</strong></div>
+  <div class="metric">Negative<strong id="negative">0</strong></div>
+  <div class="metric">Resolved<strong id="resolved">0</strong></div>
+ </div>
+
+ <div class="panel">
+  <h2>Feedback Management</h2>
+  <input id="search" placeholder="Search name, email or feedback">
+  <div class="grid">
+   <select id="priorityFilter">
+    <option value="all">All Priority</option>
+    <option>High</option><option>Medium</option><option>Low</option>
+   </select>
+   <select id="statusFilter">
+    <option value="all">All Status</option>
+    <option>Open</option><option>Resolved</option>
+   </select>
+  </div>
+  <button class="secondary" onclick="render()">Refresh</button>
+  <button onclick="exportCSV()">Export CSV</button>
+  <div class="tablewrap">
+   <table>
+    <thead><tr>
+     <th>Customer</th><th>Rating</th><th>Feedback</th>
+     <th>Sentiment</th><th>Priority</th><th>Status</th><th>Action</th>
+    </tr></thead>
+    <tbody id="records"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section id="company" class="page">
+ <div class="panel">
+  <h2>Company Profile</h2>
+  <input id="companyName" placeholder="Company Name">
+  <input id="companyEmail" placeholder="Company Email">
+  <input id="companyWebsite" placeholder="Company Website">
+  <button onclick="saveCompany()">Save Company Profile</button>
+  <p id="companyMessage"></p>
+ </div>
+ <div class="panel">
+  <h2>Share Feedback Form</h2>
+  <p>यह लिंक ग्राहकों के साथ साझा कर सकते हैं।</p>
+  <input id="shareLink" readonly>
+  <button onclick="copyLink()">Copy Feedback Link</button>
+ </div>
+</section>
+
+<p class="small">SignalDesk V1 · Local Storage Demo · Not a cloud service</p>
+
+<script>
+const KEY='signaldesk_feedback_demo';
+const STATUS_KEY='signaldesk_feedback_status_v1';
+const PROFILE_KEY='signaldesk_company_profile';
+let data=[],statuses={};
+
+function load(){
+ try{data=JSON.parse(localStorage.getItem(KEY)||'[]')}
+ catch(e){data=[]}
+ if(!Array.isArray(data))data=[];
+ try{statuses=JSON.parse(localStorage.getItem(STATUS_KEY)||'{}')}
+ catch(e){statuses={}}
+ render();
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+ localStorage.setItem(STATUS_KEY,JSON.stringify(statuses));
+}
+
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ if(id==='dashboard')render();
+ if(id==='company')loadCompany();
+}
+
+function sentiment(x){
+ const t=String(x.feedback||'').toLowerCase();
+ const positive=['good','great','excellent','happy','helpful','अच्छा','शानदार','बेहतरीन','धन्यवाद','बढ़िया'];
+ const negative=['bad','poor','worst','slow','problem','complaint','खराब','समस्या','शिकायत','दिक्कत'];
+ const p=positive.filter(w=>t.includes(w)).length;
+ const n=negative.filter(w=>t.includes(w)).length;
+ if(n>p)return 'Negative';
+ if(p>n)return 'Positive';
+ if(Number(x.rating)>=4)return 'Positive';
+ if(Number(x.rating)<=2)return 'Negative';
+ if(Number(x.rating)===3)return 'Neutral';
+ return 'Needs Review';
+}
+
+function priority(x){
+ const s=sentiment(x),r=Number(x.rating);
+ if(s==='Negative'||r<=2)return 'High';
+ if(s==='Neutral'||r===3||s==='Needs Review')return 'Medium';
+ return 'Low';
+}
+
+function status(x){
+ return statuses[String(x.id)]||'Open';
+}
+
+document.getElementById('feedbackForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const item={
+  id:Date.now().toString(),
+  name:document.getElementById('name').value.trim(),
+  email:document.getElementById('email').value.trim(),
+  rating:Number(document.getElementById('rating').value),
+  feedback:document.getElementById('message').value.trim(),
+  date:new Date().toISOString().slice(0,10)
+ };
+ data.push(item);
+ save();
+ e.target.reset();
+ document.getElementById('success').textContent='धन्यवाद! आपका Feedback सेव हो गया।';
+ render();
+});
+
+function render(){
+ const total=data.length;
+ const avg=total?data.reduce((a,x)=>a+Number(x.rating||0),0)/total:0;
+ const count=s=>data.filter(x=>s(x)).length;
+ document.getElementById('total').textContent=total;
+ document.getElementById('average').textContent=total?avg.toFixed(1)+'/5':'—';
+ document.getElementById('high').textContent=count(x=>priority(x)==='High');
+ document.getElementById('open').textContent=count(x=>status(x)==='Open');
+ document.getElementById('resolved').textContent=count(x=>status(x)==='Resolved');
+ document.getElementById('positive').textContent=count(x=>sentiment(x)==='Positive');
+ document.getElementById('neutral').textContent=count(x=>sentiment(x)==='Neutral');
+ document.getElementById('negative').textContent=count(x=>sentiment(x)==='Negative');
+
+ const q=document.getElementById('search').value.toLowerCase();
+ const pf=document.getElementById('priorityFilter').value;
+ const sf=document.getElementById('statusFilter').value;
+ const order={High:0,Medium:1,Low:2};
+ const list=data.filter(x=>
+  (pf==='all'||priority(x)===pf)&&
+  (sf==='all'||status(x)===sf)&&
+  (`${x.name} ${x.email} ${x.feedback}`.toLowerCase().includes(q))
+ ).sort((a,b)=>order[priority(a)]-order[priority(b)]);
+
+ const tbody=document.getElementById('records');
+ tbody.replaceChildren();
+ list.forEach(x=>{
+  const tr=document.createElement('tr');
+  const values=[x.name,x.rating+' ★',x.feedback,sentiment(x),priority(x),status(x)];
+  values.forEach((v,i)=>{
+   const td=document.createElement('td');
+   td.textContent=v||'—';
+   if(i===4)td.innerHTML='<span class="tag '+v.toLowerCase()+'">'+v+'</span>';
+   tr.appendChild(td);
+  });
+  const td=document.createElement('td');
+  const btn=document.createElement('button');
+  btn.className='secondary';
+  btn.textContent=status(x)==='Open'?'Resolve':'Reopen';
+  btn.onclick=()=>{
+   statuses[x.id]=status(x)==='Open'?'Resolved':'Open';
+   save();render();
+  };
+  td.appendChild(btn);tr.appendChild(td);
+  tbody.appendChild(tr);
+ });
+}
+
+function exportCSV(){
+ const rows=[['Name','Email','Rating','Feedback','Date','Sentiment','Priority','Status']];
+ data.forEach(x=>rows.push([
+  x.name,x.email,x.rating,x.feedback,x.date,
+  sentiment(x),priority(x),status(x)
+ ]));
+ const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download='SignalDesk_Report.csv';a.click();
+ URL.revokeObjectURL(url);
+}
+
+function saveCompany(){
+ const profile={
+  name:document.getElementById('companyName').value,
+  email:document.getElementById('companyEmail').value,
+  website:document.getElementById('companyWebsite').value
+ };
+ localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
+ document.getElementById('companyMessage').textContent='Company Profile saved!';
+}
+
+function loadCompany(){
+ let p={};
+ try{p=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}')}catch(e){}
+ document.getElementById('companyName').value=p.name||'';
+ document.getElementById('companyEmail').value=p.email||'';
+ document.getElementById('companyWebsite').value=p.website||'';
+ document.getElementById('shareLink').value=location.href.split('#')[0]+'#feedback';
+}
+
+function copyLink(){
+ const field=document.getElementById('shareLink');
+ field.select();
+ if(navigator.clipboard)navigator.clipboard.writeText(field.value);
+ else document.execCommand('copy');
+ alert('Link copied');
+}
+
+document.getElementById('search').addEventListener('input',render);
+document.getElementById('priorityFilter').addEventListener('change',render);
+document.getElementById('statusFilter').addEventListener('change',render);
+window.addEventListener('storage',load);
+
+if(location.hash==='#feedback')showPage('feedback');
+load();
+</script>
+</body>
+</html>
